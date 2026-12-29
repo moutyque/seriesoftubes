@@ -16,9 +16,10 @@ On your own machine, with JDK 17 or newer and the Android SDK: `./gradlew lintDe
 ## Full screen needs the signing key's fingerprint
 
 The browser hides its address bar only when the website names the app's signing key, in
-`site/.well-known/assetlinks.json`. **The fingerprint there is a placeholder (all zeros)**, so for now the game opens with
-an address bar. Once the app is in the Play Console, copy the SHA-256 of the **app signing key** (Google's, not the
-upload key) from its app integrity / app signing page into that file. It takes effect with the next web release.
+`site/.well-known/assetlinks.json`. The fingerprint there is the upload key's, which signs the testers' APK. It takes
+effect with the next web release; until then the game opens with an address bar. Google Play signs with its own key: once
+the app is in the Play Console, **add** the SHA-256 of the **app signing key** from its app integrity / app signing page
+as a second entry in that list.
 
 To try full screen before that, on a phone with USB debugging, turn on `chrome://flags/#enable-command-line-on-non-rooted-devices`,
 run this, and restart Chrome:
