@@ -460,6 +460,15 @@ test('pages: the build carries no agent code, and is the page assembled without 
   // That this page boots and plays without it: the English run of the shipped-page test below.
 });
 
+test('pages: the site vouches for the Android app, and the deploy ships the hidden folder that says so', () => {
+  const [{ relation, target }] = JSON.parse(read('.well-known/assetlinks.json'));
+  assert.deepEqual(relation, ['delegate_permission/common.handle_all_urls']);
+  const id = /applicationId = "([^"]+)"/.exec(fs.readFileSync(path.join(root, 'android/app/build.gradle.kts'), 'utf8'))[1];
+  assert.equal(target.package_name, id);
+  for (const f of target.sha256_cert_fingerprints) assert.match(f, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  assert.match(fs.readFileSync(path.join(root, '.github/workflows/release.yml'), 'utf8'), /include-hidden-files: true/);
+});
+
 test('pages: only the release workflow deploys, and only with the GitHub Pages actions', () => {
   const dir = path.join(root, '.github', 'workflows');
   for (const f of fs.readdirSync(dir)) {

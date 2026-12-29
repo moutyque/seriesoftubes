@@ -42,6 +42,7 @@ npm run mcp                  # the game as a local MCP server for AI clients, st
   and `docs/adr/0001-github-pages-only.md`.
   The iPhone/iPad app (`ios/`) is not another host: it bundles the same build and fetches only weekly
   content and Multimode's lists from seriesoftub.es (`docs/adr/0007-the-ios-app-bundles-the-same-build.md`).
+  The Android app (`android/`) only opens seriesoftub.es (`docs/adr/0008-the-android-app-opens-the-website.md`).
 - **No runtime cost for structure.** The page ships as one assembled `index.html`. Organise code
   into files under `src/` freely (build time is cheap), but never in a way that adds requests or
   work to page load or to the game loop.

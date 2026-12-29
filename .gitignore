@@ -35,3 +35,11 @@ AuthKey_*
 /relay/.env.*
 !/relay/.env.example
 /relay/docker-compose.*.yml
+
+# Android app build output, and signing keys: never committed
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+*.jks
+*.keystore

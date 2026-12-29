@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Series of Tubes</string>
+    <!-- The app's half of the proof that app and website belong together; site/.well-known/assetlinks.json is the other. -->
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://seriesoftub.es\"}}]</string>
+</resources>

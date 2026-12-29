@@ -129,6 +129,7 @@ jobs:
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ./_site
+          include-hidden-files: true # .well-known/assetlinks.json, for the Android app
 
   # A skipped job skips everything that needs it, even through build (which runs anyway): without always() here, a
   # release whose tests auto-release.yml already ran built and never deployed (v3.2.0).
