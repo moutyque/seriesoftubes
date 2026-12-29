@@ -14,7 +14,8 @@ Android has one: a Trusted Web Activity, where the player's browser shows the si
   (ADR 0001), and `src/` has no code for the app.
 - **The website vouches for the app** with one static file, `site/.well-known/assetlinks.json`. `release.yml` uploads
   hidden files for it, since the Pages upload action leaves out names that start with a dot.
-- **CI builds the app but never publishes it.** Uploading to Google Play is a manual step.
+- **CI never publishes to Google Play.** Uploading there is a manual step. A run started by hand can send an APK to
+  testers through Firebase App Distribution, which hosts the APK, never the game.
 
 ## Consequences
 

@@ -1,10 +1,12 @@
 name: Android
 
 # Builds the Android app (android/README.md) and checks it with Android's lint. The game's own tests are in ci.yml.
-# Every run leaves an APK to try on a phone (the run's Artifacts). Nothing here publishes: a run started by hand also
-# makes the signed bundle for Google Play, when the repository has the upload key's secrets, and someone uploads it.
+# Every run leaves an APK to try on a phone (the run's Artifacts). A run started by hand also makes the signed APK and
+# the bundle for Google Play, when the repository has the upload key's secrets, and can send the APK to the testers in
+# Firebase App Distribution. Nothing here publishes to Google Play.
 #
-# Secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS.
+# Secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS; for the testers also FIREBASE_APP_ID and
+# FIREBASE_SERVICE_ACCOUNT.
 on:
   push:
     paths: &paths
@@ -15,6 +17,14 @@ on:
     paths: *paths
   workflow_dispatch:
     inputs:
+      testers:
+        description: Send the signed APK to the testers (Firebase)
+        type: boolean
+        default: false
+      notes:
+        description: What testers should know about this build
+        type: string
+        default: ''
       version_code:
         description: A higher version code, only to rebuild a version Google Play already has
         type: string
@@ -46,7 +56,7 @@ jobs:
           java-version: 21
           cache: gradle
       - name: Lint and build
-        run: ./gradlew --no-daemon lintDebug assembleDebug
+        run: ./gradlew --no-daemon lintDebug assembleDebug assembleRelease
       - name: The APK is the app the website vouches for
         run: |
           set -euo pipefail
@@ -67,28 +77,48 @@ jobs:
           path: android/app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
 
-      - id: bundle
-        name: Signed bundle for Google Play
+      - id: signed
+        name: Signed APK and Google Play bundle
         if: github.event_name == 'workflow_dispatch'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           VERSION_CODE: ${{ inputs.version_code }}
+          TESTERS: ${{ inputs.testers }}
         run: |
           set -euo pipefail
           if [ -z "$KEYSTORE_BASE64" ]; then
+            if [ "$TESTERS" = true ]; then echo "::error::Testers need a signed APK: add the secret ANDROID_KEYSTORE_BASE64."; exit 1; fi
             echo "::notice::No upload key yet (secret ANDROID_KEYSTORE_BASE64): only the debug APK was built."
             exit 0
           fi
           export ANDROID_KEYSTORE="$RUNNER_TEMP/upload.jks"
           trap 'rm -f "$ANDROID_KEYSTORE"' EXIT
           base64 -d <<< "$KEYSTORE_BASE64" > "$ANDROID_KEYSTORE"
-          ./gradlew --no-daemon bundleRelease ${VERSION_CODE:+"-PversionCode=$VERSION_CODE"}
+          ./gradlew --no-daemon assembleRelease bundleRelease ${VERSION_CODE:+"-PversionCode=$VERSION_CODE"}
           echo "built=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.bundle.outputs.built == 'true'
+        if: steps.signed.outputs.built == 'true'
         with:
-          name: series-of-tubes-play-bundle
-          path: android/app/build/outputs/bundle/release/app-release.aab
+          name: series-of-tubes-signed
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+      - name: Send to the testers (Firebase App Distribution)
+        if: inputs.testers && steps.signed.outputs.built == 'true'
+        env:
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          if [ -z "$FIREBASE_APP_ID" ] || [ -z "$SERVICE_ACCOUNT" ]; then
+            echo "::error::Add the secrets FIREBASE_APP_ID and FIREBASE_SERVICE_ACCOUNT (android/README.md)."; exit 1
+          fi
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase.json"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          printf '%s' "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npx --yes firebase-tools@16.0.1 appdistribution:distribute app/build/outputs/apk/release/app-release.apk \
+            --app "$FIREBASE_APP_ID" --groups testers --release-notes "${NOTES:-Build of ${GITHUB_SHA:0:8}}"

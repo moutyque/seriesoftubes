@@ -25,15 +25,29 @@ run this, and restart Chrome:
 
     adb shell "echo '_ --disable-digital-asset-link-verification-for-url=\"https://seriesoftub.es\"' > /data/local/tmp/chrome-command-line"
 
-## Google Play
+## Signing key
 
-1. Make an upload key, and keep it out of the repository:
+1. Make an upload key, back it up, and keep it out of the repository:
    `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000`
    (one password for the store and the key).
 2. Add the repository secrets `ANDROID_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `ANDROID_KEYSTORE_PASSWORD` and
    `ANDROID_KEY_ALIAS`.
-3. Run the "Android" workflow by hand and upload `series-of-tubes-play-bundle` in the Play Console. The workflow never
-   publishes anything itself.
+
+## Testers: Firebase App Distribution
+
+1. In the Firebase console, add an Android app with the ID `es.seriesoftub.game`, open App Distribution, and make a tester
+   group with the alias `testers`.
+2. In that Google Cloud project, make a service account with only the role Firebase App Distribution Admin, and a JSON key.
+3. Add the secrets `FIREBASE_APP_ID` (`1:…:android:…`, in the project settings) and `FIREBASE_SERVICE_ACCOUNT` (the JSON).
+4. Run the "Android" workflow by hand with "Send the signed APK to the testers" ticked. GitHub offers that button only
+   once the workflow is on the default branch.
+
+Only the APK goes to Firebase; the game stays on GitHub Pages.
+
+## Google Play
+
+Run the "Android" workflow by hand and upload the `.aab` from `series-of-tubes-signed` in the Play Console. The workflow
+never publishes there itself.
 
 The version is the game's (`package.json`). The app only needs a new build when something in `android/` changes, or when
 Google Play asks for a newer `targetSdk`. The application ID, `es.seriesoftub.game`, cannot change once it is on Play.
